@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Срокове">
+  <title>Срокове на продукти</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #F7F6F3; color: #1A1714; min-height: 100vh; }
+
+    #header {
+      background: #1A1714;
+      padding: 52px 20px 16px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    #header-top { display: flex; justify-content: space-between; align-items: center; }
+    #header h1 { font-size: 20px; font-weight: 700; color: #F7F6F3; }
+    #header-sub { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #8B8680; margin-bottom: 4px; }
+    #add-btn {
+      background: #E8A838; color: #1A1714; border: none;
+      border-radius: 8px; padding: 9px 16px; font-size: 14px;
+      font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    #counts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .count-pill {
+      background: rgba(255,255,255,0.08); border-radius: 20px;
+      padding: 3px 10px; font-size: 11px; color: #D4CFC9;
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    #main { max-width: 680px; margin: 0 auto; padding: 16px 14px 60px; }
+
+    #form-wrap {
+      background: #fff; border-radius: 12px; padding: 18px;
+      margin-bottom: 16px; border: 2px solid #E8A838;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      display: none;
+    }
+    #form-wrap.open { display: block; }
+    #form-wrap h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    #form-wrap p { font-size: 12px; color: #8B8680; margin-bottom: 14px; }
+    .field { margin-bottom: 12px; }
+    .field label { font-size: 12px; color: #6B6560; display: block; margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; border: 1.5px solid #E2DDD8; border-radius: 8px;
+      padding: 9px 12px; font-size: 14px; outline: none;
+      font-family: inherit; background: #fff; color: #1A1714;
+    }
+    .date-range { background: #F7F6F3; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    .date-range-title { font-size: 12px; color: #6B6560; font-weight: 600; margin-bottom: 10px; }
+    .date-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .date-grid label { font-size: 11px; color: #8B8680; display: block; margin-bottom: 4px; }
+    .date-grid input { width: 100%; border: 1.5px solid #E2DDD8; border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none; font-family: inherit; background: #fff; }
+    .date-hint { font-size: 10px; color: #A09890; margin-top: 3px; }
+    #save-btn {
+      width: 100%; background: #1A1714; color: #F7F6F3;
+      border: none; border-radius: 8px; padding: 12px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+
+    #controls { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+    #search {
+      flex: 1; min-width: 140px; border: 1.5px solid #E2DDD8;
+      border-radius: 8px; padding: 8px 12px; font-size: 13px;
+      outline: none; background: #fff; font-family: inherit;
+    }
+    #sort-sel {
+      border: 1.5px solid #E2DDD8; border-radius: 8px;
+      padding: 8px 10px; font-size: 13px; background: #fff; font-family: inherit;
+    }
+
+    #cats { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .cat-btn {
+      border: none; border-radius: 20px; padding: 5px 12px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      background: #E8E4DE; color: #6B6560;
+    }
+    .cat-btn.active { background: #1A1714; color: #F7F6F3; }
+
+    #list { display: flex; flex-direction: column; gap: 8px; }
+    .card {
+      background: #fff; border-radius: 10px; padding: 13px 14px;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .card-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .card-body { flex: 1; min-width: 0; }
+    .card-name { font-weight: 700; font-size: 15px; }
+    .card-cat { font-size: 11px; color: #8B8680; background: #F0EDE8; border-radius: 4px; padding: 2px 6px; margin-left: 6px; }
+    .card-note { font-size: 12px; color: #8B8680; margin-top: 2px; }
+    .card-dates { font-size: 12px; color: #6B6560; margin-top: 4px; }
+    .card-right { text-align: right; flex-shrink: 0; }
+    .card-badge { border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .card-actions { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; }
+    .card-actions button { border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+    .btn-edit { border: 1px solid #E2DDD8; background: #F7F6F3; color: #6B6560; }
+    .btn-del { border: 1px solid #FFC5C5; background: #FFF5F5; color: #E53E3E; }
+
+    #empty { text-align: center; padding: 48px 0; color: #8B8680; display: none; }
+    #empty .emoji { font-size: 36px; margin-bottom: 12px; }
+
+    #loading { text-align: center; padding: 60px 0; color: #8B8680; font-size: 15px; }
+
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #1A1714; color: #fff; padding: 10px 20px;
+      border-radius: 20px; font-size: 13px; opacity: 0;
+      transition: opacity 0.3s; pointer-events: none; z-index: 999;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-top">
+    <div>
+      <div id="header-sub">Работа</div>
+      <h1>Срокове на продукти</h1>
+    </div>
+    <button id="add-btn" onclick="toggleForm()">+ Добави</button>
+  </div>
+  <div id="counts"></div>
+</div>
+
+<div id="main">
+  <div id="form-wrap">
+    <h3 id="form-title">Нов продукт</h3>
+    <p>Въведи най-близкия и най-далечния срок на годност.</p>
+    <div class="field">
+      <label>Наименование *</label>
+      <input type="text" id="f-name" placeholder="напр. Бира Загорка">
+    </div>
+    <div class="field">
+      <label>Категория</label>
+      <select id="f-cat">
+        <option>Бира</option>
+        <option>Безалкохолни</option>
+        <option>Сладко</option>
+        <option>Снаксове</option>
+        <option>Друго</option>
+      </select>
+    </div>
+    <div class="date-range">
+      <div class="date-range-title">Срок на годност</div>
+      <div class="date-grid">
+        <div>
+          <label>Най-близък *</label>
+          <input type="date" id="f-from">
+          <div class="date-hint">Изтичащи най-скоро</div>
+        </div>
+        <div>
+          <label>Най-далечен</label>
+          <input type="date" id="f-to">
+          <div class="date-hint">С най-дълъг срок</div>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Бележка</label>
+      <input type="text" id="f-note" placeholder="незадължително">
+    </div>
+    <button id="save-btn" onclick="saveProduct()">Добави продукт</button>
+  </div>
+
+  <div id="controls">
+    <input id="search" type="text" placeholder="Търси..." oninput="render()">
+    <select id="sort-sel" onchange="render()">
+      <option value="expiry">По срок</option>
+      <option value="name">По азбучен ред</option>
+    </select>
+  </div>
+
+  <div id="cats"></div>
+  <div id="loading">Зареждане...</div>
+  <div id="list" style="display:none"></div>
+  <div id="empty">
+    <div class="emoji">📦</div>
+    <p id="empty-msg"></p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  var URL = 'https://zcqpyksceupqmtpmzpyz.supabase.co';
+  var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpjcXB5a3NjZXVwcW10cG16cHl6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1MTYzNTUsImV4cCI6MjA5OTA5MjM1NX0.gw92-_klMYNdTgxLqlkvPJX1GKqhxh_lnuDbMglknh4';
+  var CATS = ['Всички','Бира','Безалкохолни','Сладко','Снаксове','Друго'];
+  var ST = {
+    expired: { label:'Изтекъл', color:'#E53E3E', bg:'#FFF5F5', dot:'#FC8181' },
+    critical: { label:'Критично', color:'#DD6B20', bg:'#FFFAF0', dot:'#F6AD55' },
+    warning:  { label:'Скоро',   color:'#D69E2E', bg:'#FFFFF0', dot:'#F6E05E' },
+    ok:       { label:'Добър',   color:'#276749', bg:'#F0FFF4', dot:'#68D391' },
+  };
+
+  var products = [];
+  var currentFilter = 'Всички';
+  var editId = null;
+
+  function days(d) {
+    var t = new Date(); t.setHours(0,0,0,0);
+    var e = new Date(d); e.setHours(0,0,0,0);
+    return Math.round((e - t) / 86400000);
+  }
+  function status(n) {
+    if (n < 0) return 'expired';
+    if (n <= 3) return 'critical';
+    if (n <= 7) return 'warning';
+    return 'ok';
+  }
+  function fmt(s) {
+    if (!s) return '-';
+    var p = s.split('-');
+    return p[2]+'.'+p[1]+'.'+p[0];
+  }
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 2500);
+  }
+
+  async function api(method, path, body) {
+    var opts = {
+      method: method,
+      headers: {
+        'apikey': KEY,
+        'Authorization': 'Bearer ' + KEY,
+        'Content-Type': 'application/json',
+        'Prefer': (method==='POST'||method==='PATCH') ? 'return=representation' : '',
+      }
+    };
+    if (body) opts.body = JSON.stringify(body);
+    var res = await fetch(URL + '/rest/v1/' + path, opts);
+    if (res.status === 204 || res.status === 200 && method === 'DELETE') return null;
+    var json = await res.json();
+    if (!res.ok) throw new Error(JSON.stringify(json));
+    return json;
+  }
+
+  async function load() {
+    try {
+      var data = await api('GET', 'products?select=*&order=expiry_from.asc');
+      products = (data||[]).map(function(r){
+        return { id:r.id, name:r.name, category:r.category, expiryFrom:r.expiry_from, expiryTo:r.expiry_to, note:r.note||'' };
+      });
+    } catch(e) {
+      toast('Грешка при зареждане');
+      console.error(e);
+    }
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('list').style.display = 'flex';
+    render();
+  }
+
+  async function saveProduct() {
+    var name = document.getElementById('f-name').value.trim();
+    var from = document.getElementById('f-from').value;
+    if (!name || !from) { toast('Попълни наименование и срок!'); return; }
+    var payload = {
+      name: name,
+      category: document.getElementById('f-cat').value,
+      expiry_from: from,
+      expiry_to: document.getElementById('f-to').value || null,
+      note: document.getElementById('f-note').value.trim() || null,
+    };
+    try {
+      if (editId) {
+        await api('PATCH', 'products?id=eq.'+editId, payload);
+        toast('Запазено!');
+      } else {
+        await api('POST', 'products', payload);
+        toast('Добавено!');
+      }
+      await load();
+      closeForm();
+    } catch(e) {
+      toast('Грешка при запис');
+      console.error(e);
+    }
+  }
+
+  async function del(id) {
+    if (!confirm('Изтриване?')) return;
+    try {
+      await api('DELETE', 'products?id=eq.'+id);
+      products = products.filter(function(p){ return p.id !== id; });
+      toast('Изтрито!');
+      render();
+    } catch(e) {
+      toast('Грешка при изтриване');
+    }
+  }
+
+  function edit(id) {
+    var p = products.find(function(x){ return x.id===id; });
+    if (!p) return;
+    editId = id;
+    document.getElementById('f-name').value = p.name;
+    document.getElementById('f-cat').value = p.category;
+    document.getElementById('f-from').value = p.expiryFrom;
+    document.getElementById('f-to').value = p.expiryTo||'';
+    document.getElementById('f-note').value = p.note||'';
+    document.getElementById('form-title').textContent = 'Редактирай продукт';
+    document.getElementById('save-btn').textContent = 'Запази промените';
+    var fw = document.getElementById('form-wrap');
+    fw.classList.add('open');
+    fw.scrollIntoView({ behavior:'smooth' });
+    document.getElementById('add-btn').textContent = 'x Затвори';
+  }
+
+  function toggleForm() {
+    var fw = document.getElementById('form-wrap');
+    if (fw.classList.contains('open')) {
+      closeForm();
+    } else {
+      editId = null;
+      document.getElementById('f-name').value = '';
+      document.getElementById('f-cat').value = 'Бира';
+      document.getElementById('f-from').value = '';
+      document.getElementById('f-to').value = '';
+      document.getElementById('f-note').value = '';
+      document.getElementById('form-title').textContent = 'Нов продукт';
+      document.getElementById('save-btn').textContent = 'Добави продукт';
+      fw.classList.add('open');
+      document.getElementById('add-btn').textContent = 'x Затвори';
+    }
+  }
+
+  function closeForm() {
+    document.getElementById('form-wrap').classList.remove('open');
+    document.getElementById('add-btn').textContent = '+ Добави';
+    editId = null;
+  }
+
+  function render() {
+    var search = document.getElementById('search').value.toLowerCase();
+    var sort = document.getElementById('sort-sel').value;
+
+    var filtered = products.filter(function(p){
+      return (currentFilter==='Всички' || p.category===currentFilter) &&
+             p.name.toLowerCase().indexOf(search) !== -1;
+    }).sort(function(a,b){
+      if (sort==='expiry') return new Date(a.expiryFrom)-new Date(b.expiryFrom);
+      return a.name.localeCompare(b.name,'bg');
+    });
+
+    var counts = { expired:0, critical:0, warning:0, ok:0 };
+    products.forEach(function(p){ counts[status(days(p.expiryFrom))]++; });
+
+    document.getElementById('counts').innerHTML =
+      [['expired','изтекъл'],['critical','критично'],['warning','скоро'],['ok','добър']].map(function(c){
+        return '<div class="count-pill"><span style="color:'+ST[c[0]].dot+';font-weight:700">'+counts[c[0]]+'</span><span>'+c[1]+'</span></div>';
+      }).join('');
+
+    document.getElementById('cats').innerHTML = CATS.map(function(c){
+      return '<button class="cat-btn'+(c===currentFilter?' active':'')+'" onclick="setFilter(\''+c+'\')">'+c+'</button>';
+    }).join('');
+
+    var listEl = document.getElementById('list');
+    var emptyEl = document.getElementById('empty');
+
+    if (filtered.length === 0) {
+      listEl.style.display = 'none';
+      emptyEl.style.display = 'block';
+      document.getElementById('empty-msg').textContent = products.length===0 ? 'Няма добавени продукти. Натисни + Добави.' : 'Няма резултати.';
+    } else {
+      emptyEl.style.display = 'none';
+      listEl.style.display = 'flex';
+      listEl.innerHTML = filtered.map(function(p){
+        var d = days(p.expiryFrom);
+        var st = status(d);
+        var s = ST[st];
+        var dl = d < 0 ? ('преди '+Math.abs(d)+' дни') : d===0 ? 'днес' : (d+' дни');
+        var hasRange = p.expiryTo && p.expiryTo !== p.expiryFrom;
+        return '<div class="card" style="border-left:4px solid '+s.dot+'">'+
+          '<div class="card-dot" style="background:'+s.dot+'"></div>'+
+          '<div class="card-body">'+
+            '<div><span class="card-name">'+p.name+'</span><span class="card-cat">'+p.category+'</span></div>'+
+            (p.note ? '<div class="card-note">'+p.note+'</div>' : '')+
+            '<div class="card-dates">Най-близък: <strong>'+fmt(p.expiryFrom)+'</strong>'+
+            (hasRange ? ' &nbsp; Най-далечен: <strong>'+fmt(p.expiryTo)+'</strong>' : '')+'</div>'+
+          '</div>'+
+          '<div class="card-right">'+
+            '<div class="card-badge" style="background:'+s.bg+';color:'+s.color+'">'+dl+'</div>'+
+            '<div class="card-actions">'+
+              '<button class="btn-edit" onclick="edit('+p.id+')">✏️</button>'+
+              '<button class="btn-del" onclick="del('+p.id+')">🗑️</button>'+
+            '</div>'+
+          '</div>'+
+        '</div>';
+      }).join('');
+    }
+  }
+
+  function setFilter(cat) {
+    currentFilter = cat;
+    render();
+  }
+
+  load();
+</script>
+</body>
+</html>
